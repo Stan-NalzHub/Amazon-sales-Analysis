@@ -1,0 +1,119 @@
+Project: Amazon Sales Data Analysis
+-- Author: Uchechukwu Stanley Diala
+-- Date: 2025-12-14
+-- Description: Row-level and aggregated views for
+--   data quality, pricing, discount analysis, and
+--   category-level insights.
+
+-- Data Cleaning
+ALTER TABLE [dbo].[amazon-products] DROP COLUMN image;
+ALTER TABLE [dbo].[amazon-products] DROP COLUMN link;
+
+
+
+-- Row-level analysis view
+create view Amazon_sales_report as
+select 
+    Ap_id,
+    name,
+    main_category,
+    sub_category,
+    ratings,
+    no_of_ratings,
+    discount_price,
+    actual_price,
+    ([actual_price] - [discount_price ]) * 100 as discountamout, 
+   case 
+      when actual_price is null or actual_price = 0 
+      then null
+      else (discount_price/actual_price * 100 )
+      end as discountpercentage,
+
+   CASE
+      WHEN discount_price > actual_price 
+	  THEN 1 ELSE 0 END AS discount_anomaly_flag,
+   CASE WHEN actual_price <= 0 THEN 1 ELSE 0 END AS invalid_actual_price_flag,
+
+   case 
+      when [discount_price ] is null or [discount_price ] = 0 then null
+      else
+         (no_of_ratings/discount_price *100)
+   end as ratingprice_effect
+from [dbo].[amazon-products]
+
+	-- Null counts / data quality view
+
+create view nullstotal_count as
+select
+    sum(case when Ap_id is null then 1 else 0 end) as Ap_idcountnull,
+    sum(case when name is null then 1 else 0 end) as namecountnull,
+    sum(case when main_category is null then 1 else 0 end) as maincatgorynulls,
+    sum(case when sub_category is null then 1 else 0 end) as subcategorynulls,
+    sum(case when ratings is null then 1 else 0 end) as ratingscount,
+    sum(case when no_of_ratings is null then 1 else 0 end) as noofratings,
+    sum(case when discount_price is null then 1 else 0 end) as discountpricenull,
+    sum(case when actual_price is null then 1 else 0 end) as actualpricenull
+
+from [dbo].[amazon-products]
+
+   -- Summary / aggregated KPIs view
+
+
+create view summary as
+   select
+   AVG(ratings) as averagerates,
+   AVG(no_of_ratings) as avgratingno,
+   avg(discount_price) as avgdiscountprice,
+   avg(actual_price) as avgactualprice
+from [dbo].[amazon-products]
+
+--  Summary / Aggregated KPIs View
+CREATE VIEW Category_level_analysis AS
+SELECT
+    main_category,
+    sub_category,
+    AVG(actual_price) AS avg_actual_price,
+    AVG(discount_price) AS avg_discount_price,
+    CASE 
+        WHEN AVG(actual_price) = 0 THEN NULL
+        ELSE (AVG(discount_price) / AVG(actual_price) * 100)
+    END AS avg_discount_percentage,
+    MAX(actual_price) AS max_actual_price,
+    MIN(actual_price) AS min_actual_price,
+    COUNT(Ap_id) AS total_products,
+    SUM(CASE WHEN discount_price > actual_price THEN 1 ELSE 0 END) AS discount_anomaly_count
+FROM [dbo].[amazon-products]
+GROUP BY main_category, sub_category;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
